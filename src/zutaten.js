@@ -25,6 +25,44 @@ export const ZUTATEN = {
   fetalight: ["Schafkäse light (wie Feta)", "schafkäse léger|schafkäse|feta light", "(feta|schafkäse).*(light|l[ée]ger)|(light|l[ée]ger).*(feta|schafkäse)", "salat|bowl", MI, 164, 18, 0.8, 9.9, 0, 0, "milch"],
   milchdrink: ["Milch Drink (fettarm)", "milch drink", "milch ?-?drink|drinkmilch", "schoko|choco|protein|kaffee|vanille|erdbeer|banan|ziege|schaf|hafer|soja|mandel|reis|kokos", MI, 47, 3.4, 4.9, 1.5, 0, 0, "milch"],
   joghurtlight: ["Naturjoghurt 0 % Fett", "joghurt 0% fett|joghurt nature", "jog(h)?urt.*nature.*0 ?%", "frucht|vanille", MI, 55, 8.8, 4.9, 0, 0, 0, "milch"],
+  // Erweiterung: mehr Auswahl für mehr Rezepte
+  truten: ["Trutenschnitzel", "trutenschnitzel|trutenbrust", "truten ?-?(schnitzel|brust)", "paniert|gewürzt|hauchdünn|bratrand", FL, 110, 24, 0, 1.4, 0, 0, "gefluegel"],
+  pouletshack: ["Poulethackfleisch", "poulet hackfleisch", "poulet ?-?hackfleisch", "", FL, 127, 20, 0, 5.2, 0, 0, "gefluegel"],
+  rindshuft: ["Rindshuft", "rindshuft", "rindshuft", "mariniert|tatar|trocken", FL, 122, 23, 0, 3.3, 0, 0, "rind"],
+  kalb: ["Kalbsgeschnetzeltes", "kalbsgeschnetzeltes", "kalbs ?-?geschnetzeltes", "sauce|rösti", FL, 110, 21, 0, 2.6, 0, 0, "rind"],
+  forelle: ["Forellenfilet", "forellenfilet", "forellenfilet", "geräuchert|pepper|rauch", FL, 120, 20, 0, 4.4, 0, 0, "fisch"],
+  skyr: ["Skyr nature", "skyr nature", "skyr nature", "alpro|alternative|frucht|vanille", MI, 64, 11, 4, 0.2, 0, 0, "milch"],
+  ricotta: ["Ricotta", "ricotta", "ricotta", "spinat|tortell|ravioli|cannelloni|gnocchi|lasagne|kuchen|gebacken|torta", MI, 155, 9.5, 3.5, 11.5, 0, 0, "milch"],
+  frischkaese: ["Frischkäse nature", "frischkäse nature", "frischkäse nature", "petit|gala", MI, 240, 6, 4, 22, 0, 0, "milch"],
+  chinakohl: ["Chinakohl", "chinakohl", "chinakohl", "kimchi|salat", FG, 16, 1.2, 1.5, 0.3, 1.7, 0, "lose"],
+  pakchoi: ["Pak Choi", "pak choi", "pak ?-?choi", "", FG, 17, 1.5, 1.5, 0.2, 1.2, 250, ""],
+  kefen: ["Kefen", "kefen", "kefen", "", FG, 58, 4, 9, 0.2, 3.2, 0, ""],
+  fenchel: ["Fenchel", "fenchel", "fenchel", "tee|salat|frücht|samen|karotten|salami|wurst", FG, 29, 1.7, 3.5, 0.3, 3, 0, "lose"],
+  randen: ["Randen (gekocht)", "randen", "randen", "salat|saft|chips|roh|julienne|hummus|suppe|apéro|cracker", FG, 50, 1.6, 9.5, 0.1, 2.4, 0, ""],
+  rosenkohl: ["Rosenkohl", "rosenkohl", "rosenkohl", "gratin", FG, 40, 3.8, 3.5, 0.5, 4, 0, ""],
+  kohlrabi: ["Kohlrabi", "kohlrabi|rosenkohl", "kohlrabi", "", FG, 27, 1.7, 4, 0.1, 2, 350, ""],
+  rucola: ["Rucola", "rucola", "rucola", "pizza|sandwich|salami|salat mix|pesto|tomaten", FG, 27, 2.6, 2, 0.7, 1.6, 0, ""],
+  ananas: ["Ananas", "ananas", "ananas", "getrocknet|saft|drink|sirup|curry|glace|jog|cake", FG, 51, 0.5, 11.5, 0.2, 1.4, 900, ""],
+  mango: ["Mango", "mango", "mango", "saft|drink|sirup|curry|glace|jog|getrocknet|chutney|sauce|lassi|smoothie|streifen", FG, 61, 0.7, 13, 0.4, 1.7, 350, ""],
+  oliven: ["Oliven", "oliven", "oliven", "öl|brot|tapenade|gefüllt|chips|cracker|crème|streich|seife|salami|grissini|focaccia|mandel|knoblauch|chili", VO, 130, 1, 1, 13.5, 3, 0, ""],
+  getrtomaten: ["Getrocknete Tomaten", "getrocknete tomaten", "(getrocknete tomaten|tomaten getrocknet)", "crème|pesto|streich|anna|chips|salami|brot|hummus", VO, 200, 9, 25, 6, 9, 0, ""],
+  hirse: ["Hirse", "hirse", "hirse", "flocken|brei|riegel|bowl|bällchen|puffer", VO, 360, 10.5, 70, 3.8, 3.8, 0, ""],
+  polenta: ["Polenta", "polenta", "polenta", "gemüse|fertig|schnitte|scheiben|gebraten|trüffel|v-love", VO, 351, 7.5, 76, 1.2, 3, 0, ""],
+  bulgur: ["Bulgur", "bulgur", "bulgur|boulgour", "gemüse|bowl|falafel|salat|quinoa|mischung|linsen", VO, 347, 11.5, 69, 1.5, 9, 0, "gluten"],
+  mienudeln: ["Mie-Nudeln", "mie nudeln|eiernudeln", "mie ?-?nudeln|mie noodles|chinesische nudeln", "suppe|sauce|cup|instant", VO, 355, 12, 71, 1.7, 3, 0, "gluten"],
+  pita: ["Pitabrot", "pita", "pita ?-?brot", "chips|cracker|daily", BR, 243, 8.5, 48, 1.2, 2.8, 70, "gluten"],
+  weissebohnen: ["Weisse Bohnen (Dose)", "weisse bohnen", "weisse bohnen", "tomatensauce|speck|getrocknet", VO, 108, 7.5, 14, 0.6, 6, 0, ""],
+  belugalinsen: ["Belugalinsen", "belugalinsen", "beluga ?-?linsen", "sous|salat|gekocht", VO, 316, 24, 43, 2, 17, 0, ""],
+  sauerkraut: ["Sauerkraut (gekocht)", "sauerkraut", "sauerkraut gekocht|sauerkraut.*gekocht", "speck|wurst|platte", FG, 30, 1.4, 2.2, 0.8, 2.6, 0, ""],
+  raeuchertofu: ["Räuchertofu", "räuchertofu", "räucher ?-?tofu", "mandel|sesam|aufschnitt", VE, 185, 18, 1.5, 11.5, 1.5, 0, "soja"],
+  mandeln: ["Mandeln", "mandeln", "mandeln", "schokolade|gebrannt|gesalzen|drink|mus|riegel|geröstet|gemahlen|rauch|honig|salz|guetzli|jog|milch|kakao|oliven", VO, 605, 23, 5, 52, 12, 0, "nuss"],
+  kuerbiskerne: ["Kürbiskerne", "kürbiskerne", "kürbiskerne", "blévita|brot|öl|geröstet|cracker|knäcke|riegel|salz", VO, 595, 32, 4, 49, 7, 0, ""],
+  pesto: ["Pesto", "pesto", "pesto", "pizza|baguette|hummus|sandwich|chips|frischkäse|gnocchi|tortell|vegan|salami|poulet|trauben|penne|focaccia|ravioli|dip", VO, 400, 5, 5, 39, 2, 0, "milch nuss"],
+  kapern: ["Kapern", "kapern", "kapern", "sardellen|apfel|äpfel|kap-|sauce|thon|butter", VO, 33, 2, 2, 0.8, 3, 0, ""],
+  schnittlauch: ["Schnittlauch", "schnittlauch", "schnittlauch", "getrocknet|sauce|topf|frischkäse|geschnitten|chips|quark|hüttenkäse|dip", FG, 30, 3.6, 2, 0.7, 3, 0, ""],
+  dill: ["Dill", "dill", "^(migros )?dill", "sauce|spitzen|getrocknet", FG, 42, 3.5, 5, 0.8, 2.5, 0, ""],
+  sonnenblumenoel: ["Sonnenblumenöl", "sonnenblumenöl", "sonnenblumen ?-?öl", "thon|margarine|tomaten|chips|artischocken|oliven", GW, 828, 0, 0, 92, 0, 0, "vorrat"],
+  kokosoel: ["Kokosöl", "kokosöl", "kokos ?-?öl", "körper|haar|seife", GW, 819, 0, 0, 91, 0, 0, "vorrat"],
   // Tofu & Vegi
   tofu: ["Tofu nature", "tofu nature", "tofu", "seiden|gewürzt|mariniert|curry|basilikum|würfel|geräuchert|rauch|bällchen|burger|gemüse|asia|silken|sweet|smoked|brat|teriyaki|tomate|hack|räucher|sesam|rosso|couscous|tempura|panko|cubes", VE, 130, 14, 2, 8, 1, 0, "soja"],
   hummus: ["Hummus", "hummus nature", "hummus", "chips|kit|teller|randen|curry|peperoni|sandwich|snack|bowl|couscous|wrap|basilikum|pesto", VE, 270, 7.5, 11, 21, 5, 0, "sesam"],
@@ -114,12 +152,12 @@ export const ZUTATEN = {
   essig: ["Balsamico/Essig", "balsamico essig", "essig|balsam", "gurken|chips|reiniger|zwiebel|creme|crema|dressing|putz|sauce|essenz|lippen|haar|spülung|nagel|rande|cipolle|champignon|spray|glassa|basilikum|perlen|monini", GW, 80, 0.3, 15, 0, 0, 0, "sulfit vorrat"],
 };
 // Offen verkaufte Ware ("lose"): kleinste sinnvolle Menge in Gramm
-export const MIN_LOSE = { kabis: 700, kuerbis: 700, blumenkohl: 600, ingwer: 40, aubergine: 300, zucchetti: 200, lauch: 150, suesskartoffel: 200, tomaten: 110, apfel: 160, peperoni: 170 };
+export const MIN_LOSE = { kabis: 700, kuerbis: 700, blumenkohl: 600, ingwer: 40, aubergine: 300, zucchetti: 200, lauch: 150, suesskartoffel: 200, tomaten: 110, apfel: 160, peperoni: 170, chinakohl: 500, fenchel: 250 };
 // Normale Zutat -> [Variante, Mengenfaktor]. Ohne Knochen braucht es weniger Gewicht.
 export const LIGHT = { rindshack: ["rindshacklight", 1], feta: ["fetalight", 1], milch: ["milchdrink", 1], joghurt: ["joghurtlight", 1] };
 export const SAUCE = { rahm: null, huettenkaese: ["huettenkaese", 2], magerquark: ["magerquark", 1.5], joghurt: ["joghurt", 1.5] };
 // Verdirbt rasch: Reste davon werden nicht auf den nächsten Einkauf angerechnet
-export const FRISCHWARE = ["salat", "champignons", "petersilie", "koriander", "basilikum", "hummus", "avocado", "fruehlingszwiebel"];
+export const FRISCHWARE = ["salat", "champignons", "petersilie", "koriander", "basilikum", "hummus", "avocado", "fruehlingszwiebel", "rucola", "schnittlauch", "dill", "pakchoi"];
 export const OHNE_KNOCHEN = { pouletschenkel: ["pouletsteak", 0.7] };
 export const M = { name: 0, q: 1, ja: 2, nein: 3, abt: 4, kcal: 5, p: 6, c: 7, f: 8, b: 9, st: 10, fl: 11 };
 export const ABTEILUNGEN = [FG, FL, VE, MI, BR, VO, GW, TK];

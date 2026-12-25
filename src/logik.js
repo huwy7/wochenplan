@@ -1,66 +1,75 @@
 // Rechenkern: Filter, Nährwerte, Warenkorb, Wochenplanung. Ohne Oberfläche, damit er sich testen lässt.
-import { ZUTATEN, M, MIN_LOSE, LIGHT, OHNE_KNOCHEN, SAUCE, FRISCHWARE } from "./zutaten.js";
-import { REZEPTE } from "./rezepte.js";
+import { ZUTATEN, M, MIN_LOSE, FRISCHWARE } from "./zutaten.js";
+import { REZEPTE as BASIS } from "./rezepte.js";
+import { KLASSIKER, FITNESS } from "./rezepte2.js";
+import { anpassen, verboten, flags } from "./anpassen.js";
+const REZEPTE = BASIS.concat([...KLASSIKER, ...FITNESS].map(([id, name, info, min, geraete, z, schritte, extra]) => ({ id, name, info, min, geraete, z, schritte, extra })));
+for (const id of ["poulet-salat-avocado", "thon-bohnen-salat", "griechischer-salat", "kartoffel-huettenkaese", "gemuese-omelette"]) REZEPTE.find(r => r.id === id).extra.push("oel-sauce");
+export { verboten };
 import { zuordnen, gramm } from "./zuordnung.js";
 
 export const STANDARD = {
-  budget: 120, personen: 2, portionen: 1, knochen: "egal", light: [], gemuese: "egal", sauce: "rahm", lieb: [], liebProd: [], einkauf: [], tage: [1, 1, 1, 1, 1, 0, 0], mahlzeiten: 1, ziele: [], kcal: 0,
+  budget: 120, personen: 2, portionen: 1, knochen: "egal", light: [], gemuese: "egal", sauce: "rahm", lieb: [], liebProd: [], einkauf: [], oel: { braten: "normal", lieb: "", nie: [] }, tage: [1, 1, 1, 1, 1, 0, 0], mahlzeiten: 1, ziele: [], kcal: 0,
   arten: ["gefluegel", "rind", "schwein", "fisch", "meer", "vegi", "vegan"], fischMin: 0, vegiMin: 0,
   geraete: ["herd", "ofen"], ernaehrung: "alles", ohne: [], allergien: [], nicht: [], stil: "guenstig", wahl: {},
 };
-const ALLERGEN = { gluten: "G", krebs: "K", ei: "E", fisch: "F", erdnuss: "P", soja: "S", milch: "M", nuss: "N", sellerie: "L", senf: "T", sesam: "Z", sulfit: "U" };
-const flags = id => ZUTATEN[id][M.fl].split(" ").filter(Boolean);
 export const istVorrat = id => flags(id).includes("vorrat");
 
 // --- Rezepte einmalig anreichern
 const FG = "Früchte & Gemüse";
 // Am nächsten Tag nicht gut zum Aufwärmen
 const FRISCH = ["poulet-salat-avocado", "poulet-peperoni-wrap", "bohnen-tacos", "gemuese-omelette", "shakshuka", "ratatouille-ei", "crevetten-zucchetti", "halloumi-gemuese", "burrito-bowl", "quinoa-bowl", "lachs-reis-bowl", "thon-bohnen-salat", "griechischer-salat", "rind-reisnudeln", "kartoffel-huettenkaese"];
+function naehrwerte(z) {
+  const n = { kcal: 0, p: 0, c: 0, f: 0, b: 0 };
+  for (const id in z) { const q = ZUTATEN[id], g = z[id] / 100; if (!q) throw new Error("Unbekannte Zutat " + id); n.kcal += q[M.kcal] * g; n.p += q[M.p] * g; n.c += q[M.c] * g; n.f += q[M.f] * g; n.b += q[M.b] * g; }
+  return n;
+}
 const anreichern = r => {
-  const n = { kcal: 0, p: 0, c: 0, f: 0, b: 0 }, fl = new Set(); let gemuese = 0;
+  const n = naehrwerte(r.z), fl = new Set(); let gemuese = 0;
   for (const id in r.z) {
-    const z = ZUTATEN[id], g = r.z[id] / 100;
-    if (!z) throw new Error("Unbekannte Zutat " + id + " in " + r.id);
-    n.kcal += z[M.kcal] * g; n.p += z[M.p] * g; n.c += z[M.c] * g; n.f += z[M.f] * g; n.b += z[M.b] * g;
+    const z = ZUTATEN[id];
     flags(id).forEach(x => fl.add(x));
     if ((z[M.abt] === FG && id !== "kartoffeln") || ["spinat", "erbsen", "gruenebohnen", "wokgemuese", "edamame", "pelati"].includes(id)) gemuese += r.z[id];
   }
   const art = ["fisch", "meer", "gefluegel", "rind", "schwein"].find(a => fl.has(a)) || (fl.has("milch") || fl.has("ei") || fl.has("honig") ? "vegi" : "vegan");
-  const basis = ["teigwaren", "linsenpasta", "reis", "risottoreis", "kartoffeln", "suesskartoffel", "reisnudeln", "couscous", "quinoa", "gnocchi", "tortillas"].find(b => (r.z[b] || 0) >= 40) || "ohne";
-  return { ...r, n, fl, gemuese, art, basis, warm: !FRISCH.includes(r.id) };
+  const basis = ["teigwaren", "linsenpasta", "reis", "risottoreis", "kartoffeln", "suesskartoffel", "reisnudeln", "couscous", "quinoa", "gnocchi", "tortillas", "vollkornpasta", "bulgur", "hirse", "polenta", "mienudeln", "belugalinsen", "pita"].find(b => (r.z[b] || 0) >= 40) || "ohne";
+  return { ...r, n, fl, gemuese, art, basis, warm: !FRISCH.includes(r.id) && !r.extra.includes("frisch") };
 };
 export const ALLE = REZEPTE.map(anreichern);
-// Rezept mit den gewählten Varianten (light, ohne Knochen), Nährwerte neu gerechnet
+// Rezept, wie es zu den Vorgaben passt; Nährwerte neu gerechnet
 const sichten = new Map();
 export function sicht(r, p) {
-  const t = {}; for (const k of p.light) t[k] = LIGHT[k]; if (p.knochen === "ohne") Object.assign(t, OHNE_KNOCHEN);
-  if (SAUCE[p.sauce]) t.halbrahm = SAUCE[p.sauce];
-  if (!Object.keys(r.z).some(z => t[z])) return r;
-  const key = r.id + "|" + Object.keys(t).sort().join() + "|" + p.sauce;
-  if (!sichten.has(key)) {
-    const z = {}; let neu = { ...r };
-    for (const id in r.z) { const [ziel, f] = t[id] || [id, 1]; z[ziel] = (z[ziel] || 0) + Math.round(r.z[id] * f); }
-    if (r.z.halbrahm && t.halbrahm) { // Sauce ohne Rahm: Texte anpassen
-      const n = ZUTATEN[t.halbrahm[0]][M.name], um = s => s.replace("Senfrahmsauce", "Senfsauce").replace("-Rahm-", "-").replace("Rahmpasta", "Pasta").replace(/\bRahm\b/g, n).replace(/ und kurz (einkochen|köcheln)/, "");
-      neu = { ...neu, name: um(r.name), info: um(r.info), schritte: [...r.schritte.map(um), `Tipp: ${n} vorher glatt pürieren und erst am Schluss bei kleiner Hitze einrühren. Nicht mehr kochen, sonst flockt die Sauce.`] };
-    }
-    sichten.set(key, anreichern({ ...neu, z }));
-  }
+  const key = r.id + JSON.stringify([p.light, p.knochen, p.sauce, p.oel, p.ernaehrung, p.ohne, p.allergien, p.nicht]);
+  if (!sichten.has(key)) { if (sichten.size > 4000) sichten.clear(); sichten.set(key, anreichern(anpassen(r, p))); }
   return sichten.get(key);
 }
 export const alle = p => ALLE.map(r => sicht(r, p));
 export const rezept = (id, p) => { const r = ALLE.find(x => x.id === id); return r && p ? sicht(r, p) : r; };
 export const esser = p => p.personen * p.portionen; // so viele Portionen kommen pro Gericht in den Topf
 
-// Portion auf das Kalorienziel anpassen, aber nur im vernünftigen Rahmen
-export function faktor(r, kcal) { return kcal ? Math.round(Math.min(1.4, Math.max(0.7, kcal / r.n.kcal)) * 20) / 20 : 1; }
-export function werte(r, kcal) { const f = faktor(r, kcal), o = {}; for (const k in r.n) o[k] = r.n[k] * f; return o; }
+// Portion auf das Kalorienziel bringen. Nach oben wächst vor allem die Beilage, nach unten alles gleichmässig.
+const BEILAGE = ["teigwaren", "vollkornpasta", "linsenpasta", "reis", "risottoreis", "kartoffeln", "suesskartoffel", "reisnudeln", "mienudeln", "couscous", "bulgur", "quinoa", "hirse", "polenta", "gnocchi", "tortillas", "pita", "vollkornbrot", "belugalinsen", "rotelinsen"];
+const kcalVon = (id, g) => ZUTATEN[id][M.kcal] * g / 100;
+const portionen = new WeakMap();
+export function portion(r, p) {
+  const low = p.ziele.includes("lowcarb"), key = p.kcal + "|" + low; let m = portionen.get(r); if (!m) portionen.set(r, m = {});
+  if (m[key]) return m[key];
+  if (!p.kcal) return m[key] = { z: r.z, n: r.n, trifft: true };
+  const t = p.kcal / r.n.kcal; let a = Math.min(low ? 2.3 : 2.1, Math.max(0.55, t)), c = a;
+  const kc = Object.keys(r.z).filter(id => BEILAGE.includes(id)).reduce((s, id) => s + kcalVon(id, r.z[id]), 0);
+  if (t > 1 && kc > 60 && !low) { a = Math.min(1.7, 1 + (t - 1) * 0.6); c = Math.min(2.4, Math.max(1, (p.kcal - a * (r.n.kcal - kc)) / kc)); if (c === 2.4) a = Math.min(2.1, (p.kcal - c * kc) / (r.n.kcal - kc)); }
+  const z = {}; for (const id in r.z) { const g = r.z[id] * (BEILAGE.includes(id) ? c : a); z[id] = g >= 20 ? Math.round(g) : Math.round(g * 10) / 10; }
+  const n = naehrwerte(z);
+  return m[key] = { z, n, trifft: Math.abs(n.kcal - p.kcal) <= p.kcal * 0.05 };
+}
+export const werte = (r, p) => portion(r, p).n;
 
 export const ZIELE = {
-  protein: ["High Protein", (r, n) => n.p >= 35 && n.p * 4 / n.kcal >= 0.22, "mindestens 35 g Eiweiss pro Portion"],
-  lowcarb: ["Low Carb", (r, n) => n.c <= 35, "höchstens 35 g Kohlenhydrate pro Portion"],
+  fitness: ["Fitness", (r, n) => n.p >= 35 && n.p * 4 / n.kcal >= 0.22 && n.f * 9 / n.kcal <= 0.33, "mindestens 35 g Eiweiss und höchstens ein Drittel der Kalorien aus Fett"],
+  protein: ["High Protein", (r, n) => n.p >= Math.max(35, n.kcal * 0.045), "mindestens 35 g Eiweiss pro Portion"],
+  lowcarb: ["Low Carb", (r, n) => n.c <= 35 || n.c * 4 / n.kcal <= 0.15, "höchstens 35 g Kohlenhydrate oder 15 % der Kalorien"],
   highcarb: ["High Carb", (r, n) => n.c >= 60 && n.c * 4 / n.kcal >= 0.42, "mindestens 60 g Kohlenhydrate pro Portion"],
-  lowfat: ["Wenig Fett", (r, n) => n.f <= 17, "höchstens 17 g Fett pro Portion"],
+  lowfat: ["Wenig Fett", (r, n) => n.f <= 17 || n.f * 9 / n.kcal <= 0.22, "höchstens 17 g Fett oder 22 % der Kalorien"],
   leicht: ["Kalorienarm", (r, n) => n.kcal <= 520, "höchstens 520 kcal pro Portion"],
   ballast: ["Ballaststoffreich", (r, n) => n.b >= 10, "mindestens 10 g Ballaststoffe pro Portion"],
   gemuese: ["Viel Gemüse", r => r.gemuese >= 300, "mindestens 300 g Gemüse pro Portion"],
@@ -70,20 +79,11 @@ export const ZIELE = {
   familie: ["Familientauglich", r => r.extra.includes("familie"), "mild und beliebt"],
   soulfood: ["Soulfood", r => r.extra.includes("soulfood"), "deftig und gemütlich"],
 };
-export const passt = (r, p) => p.ziele.every(z => !ZIELE[z][1] || ZIELE[z][1](r, werte(r, p.kcal)));
+export const passt = (r, p) => portion(r, p).trifft && p.ziele.every(z => !ZIELE[z][1] || ZIELE[z][1](r, werte(r, p)));
 
-export function verboten(p) {
-  const v = new Set(p.ohne);
-  if (p.ernaehrung !== "alles") ["gefluegel", "rind", "schwein"].forEach(x => v.add(x));
-  if (p.ernaehrung === "vegi" || p.ernaehrung === "vegan") ["fisch", "meer"].forEach(x => v.add(x));
-  if (p.ernaehrung === "vegan") ["milch", "ei", "honig"].forEach(x => v.add(x));
-  return v;
-}
 // Harte Regeln: Ernährung, Allergien, Abneigungen, Geräte, gewählte Arten
 export function erlaubt(r, p) {
-  const v = verboten(p);
-  for (const f of r.fl) if (v.has(f) || p.allergien.includes(ALLERGEN[f])) return false;
-  if (p.nicht.some(id => id in r.z || (LIGHT[id] && LIGHT[id][0] in r.z))) return false;
+  if (r.gesperrt) return false;
   if (!p.arten.includes(r.art)) return false;
   if (p.portionen > 1 && !r.warm) return false;
   return r.geraete.every(g => g.split("/").some(x => p.geraete.includes(x)));
@@ -146,7 +146,7 @@ export function touren(p, tage) {
 // --- Warenkorb für einen Plan (Liste von Rezept-IDs)
 export function bedarf(plan, p) {
   const b = {};
-  for (const id of plan) { if (!id) continue; const r = rezept(id, p), f = faktor(r, p.kcal) * esser(p); for (const z in r.z) b[z] = (b[z] || 0) + r.z[z] * f; }
+  for (const id of plan) { if (!id) continue; const q = portion(rezept(id, p), p).z, f = esser(p); for (const z in q) b[z] = (b[z] || 0) + q[z] * f; }
   return b;
 }
 const haltbar = (id, k) => k.q[16] === 6 || (ZUTATEN[id][M.abt] !== "Fleisch & Fisch" && !FRISCHWARE.includes(id));
@@ -175,7 +175,7 @@ function summe(D, plan, p, memo) {
   const rest = {}; let t = 0;
   for (let i = 0; i < memo.t.liste.length; i++) {
     const b = {};
-    plan.forEach((r, j) => { if (memo.t.von[j] !== i) return; const f = memo.f.get(r.id); for (const z in r.z) if (!memo.v[z]) b[z] = (b[z] || 0) + r.z[z] * f; });
+    plan.forEach((r, j) => { if (memo.t.von[j] !== i) return; const q = memo.f.get(r.id); for (const z in q) if (!memo.v[z]) b[z] = (b[z] || 0) + q[z] * memo.e; });
     for (const id in b) {
       const offen = b[id] - (rest[id] || 0); if (offen <= b[id] * 0.03) { rest[id] -= b[id]; continue; }
       const need = Math.round(offen), key = id + need; let w = memo.k.get(key);
@@ -199,10 +199,10 @@ function suche(D, p, slots, { fix = {}, zufall = Math.random, meiden = [], runde
   const treffer = ok.filter(r => passt(r, p));
   let pool = treffer;
   if (pool.length < Math.min(slots, 4)) { // zu wenig exakte Treffer: beste Näherungen dazunehmen
-    const gut = r => p.ziele.filter(z => !ZIELE[z][1] || ZIELE[z][1](r, werte(r, p.kcal))).length;
+    const gut = r => p.ziele.filter(z => !ZIELE[z][1] || ZIELE[z][1](r, werte(r, p))).length - (p.kcal ? Math.min(3, Math.abs(werte(r, p).kcal - p.kcal) / p.kcal * 12) : 0);
     pool = [...ok].sort((a, b) => gut(b) - gut(a)).slice(0, Math.max(slots + 1, 6, treffer.length));
   }
-  const memo = { t: touren(p, tage), k: new Map(), f: new Map(ok.concat(Object.values(fix).map(id => rezept(id, p))).filter(Boolean).map(r => [r.id, faktor(r, p.kcal) * esser(p)])), v: Object.fromEntries(Object.keys(ZUTATEN).map(z => [z, istVorrat(z)])) };
+  const memo = { e: esser(p), t: touren(p, tage), k: new Map(), f: new Map(ok.concat(Object.values(fix).map(id => rezept(id, p))).filter(Boolean).map(r => [r.id, portion(r, p).z])), v: Object.fromEntries(Object.keys(ZUTATEN).map(z => [z, istVorrat(z)])) };
   const sparen = p.ziele.includes("guenstig");
   const fischOk = ok.some(r => r.art === "fisch" || r.art === "meer"), vegOk = ok.some(r => r.art === "vegi" || r.art === "vegan");
   const poolX = fischOk && p.fischMin ? [...new Set(pool.concat(ok.filter(r => r.art === "fisch" || r.art === "meer")))] : pool;
@@ -253,7 +253,7 @@ export function alternativen(D, p, plan, i, tage) {
 }
 // Anteiliger Preis pro Portion (ohne Reste)
 export function preisPortion(D, r, p) {
-  const f = faktor(r, p.kcal); let t = 0;
-  for (const id in r.z) { const need = r.z[id] * f, w = waehle(D, id, need * Math.max(2, esser(p)), p); if (w) t += w.k.preis * need / w.k.g; }
+  const q = portion(r, p).z; let t = 0;
+  for (const id in q) { const need = q[id], w = waehle(D, id, need * Math.max(2, esser(p)), p); if (w) t += w.k.preis * need / w.k.g; }
   return t;
 }

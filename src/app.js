@@ -1,6 +1,7 @@
 import { ZUTATEN, M, ABTEILUNGEN, LIGHT, SAUCE } from "./zutaten.js";
 import * as L from "./logik.js";
 import { gramm } from "./zuordnung.js";
+import { OELE, kurz } from "./anpassen.js";
 
 const $ = s => document.querySelector(s), app = $("#app"), dlg = $("#d");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -13,7 +14,7 @@ const datum = s => { const [y, m, t] = String(s).split("-"); return `${+t}.${+m}
 // --- Speicher: nur in diesem Browser, nichts wird verschickt
 const KEY = "wochenplan-v1";
 let S = { p: null, wochen: {}, extra: [], tab: "woche" };
-try { const a = JSON.parse(localStorage.getItem(KEY)); if (a) S = { ...S, ...a, p: a.p ? { ...L.STANDARD, ...a.p } : null }; } catch { /* leer */ }
+try { const a = JSON.parse(localStorage.getItem(KEY)); if (a) S = { ...S, ...a, p: a.p ? { ...structuredClone(L.STANDARD), ...a.p } : null }; } catch { /* leer */ }
 let kannSpeichern = true;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { kannSpeichern = false; } };
 
@@ -38,7 +39,7 @@ const url = p => "https://www.migros.ch/de/product/" + encodeURIComponent(p[0]);
 const packung = p => p[7] ? `offen, CHF ${chf(p[2] / p[5] * (p[5] >= 1000 ? 1000 : 100))} pro ${p[5] >= 1000 ? "kg" : "100 g"}` : p[6] === "st" ? `${p[5]} Stück` : p[5] >= 1000 ? `${+(p[5] / 1000).toFixed(2)} ${p[6] === "ml" ? "l" : "kg"}` : `${p[5]} ${p[6]}`;
 
 // --- Fragebogen
-const SCHRITTE = ["Budget", "Kochtage", "Ziele", "Lust auf", "Varianten", "Lieblinge", "Küche", "Ernährung", "Mag ich nicht"], LETZT = SCHRITTE.length - 1;
+const SCHRITTE = ["Budget", "Kochtage", "Ziele", "Lust auf", "Varianten", "Öl und Fett", "Lieblinge", "Küche", "Ernährung", "Mag ich nicht"], LETZT = SCHRITTE.length - 1;
 const ABNEIGUNG = ["zwiebel", "knoblauch", "champignons", "tomaten", "peperoni", "zucchetti", "aubergine", "brokkoli", "blumenkohl", "spinat", "lauch", "kabis", "kuerbis", "suesskartoffel", "ruebli", "gurke", "avocado", "edamame", "erbsen", "gruenebohnen", "mais", "koriander", "ingwer", "feta", "halloumi", "huettenkaese", "magerquark", "eier", "tofu", "kichererbsen", "rotelinsen", "kidney", "thon", "lachs", "weissfisch", "crevetten", "kokosmilch", "erdnussbutter", "currypaste", "senf", "chili"];
 function frage() {
   const p = entwurf, t = [
@@ -54,13 +55,16 @@ function frage() {
       <h3 style="margin:28px 0 12px">Wann gehst du einkaufen?</h3><div class="chips">${TAGE.map((x, i) => chip("einkauf", i, x, p.einkauf.includes(i))).join("")}</div><p class="hin" style="margin-top:12px">${einkaufText(p)}</p>`],
     () => ["Was ist dir wichtig?", "Mehrere Ziele zusammen sind möglich.", `<div class="chips">${Object.entries(L.ZIELE).map(([k, z]) => chip("ziele", k, z[0], p.ziele.includes(k), z[2])).join("")}</div>
       ${p.ziele.length ? `<p class="hin" style="margin-top:14px">${p.ziele.map(k => `<b>${L.ZIELE[k][0]}:</b> ${L.ZIELE[k][2]}`).join("<br>")}</p>` : ""}
-      <div class="reihe zw" style="margin-top:26px"><h3>Kalorien pro Portion</h3><b id="kw" style="font-size:20px">${p.kcal || "egal"}</b></div>
-      <input type="range" id="kcal" aria-label="Kalorien pro Portion" min="350" max="1050" step="50" value="${p.kcal || 350}"><p class="k">Ganz links heisst egal. Sonst passe ich die Portionen an, um höchstens 40 %.</p>`],
+      <h3 style="margin:28px 0 12px">Kalorien pro Portion</h3><div class="chips">${chip("kcalan", "0", "Egal", !p.kcal)}${chip("kcalan", "1", "Ziel setzen", p.kcal)}</div>
+      ${p.kcal ? `<div class="reihe" style="align-items:baseline;margin-top:14px"><output id="kw" class="gross" style="font-size:44px">${p.kcal}</output><b>kcal</b></div><input type="range" id="kcal" aria-label="Kalorien pro Portion" min="400" max="1500" step="50" value="${p.kcal}"><p class="k">Ich passe Mengen und Beilagen so an, dass jede Portion möglichst genau auf dein Ziel kommt.</p>` : ""}`],
     () => ["Worauf hast du Lust?", "Was nicht markiert ist, kommt nicht vor.", `<div class="chips">${[["gefluegel", "Poulet"], ["rind", "Rind"], ["schwein", "Schwein"], ["fisch", "Fisch"], ["meer", "Crevetten"], ["vegi", "Vegetarisch"], ["vegan", "Vegan"]].map(x => chip("arten", x[0], x[1], p.arten.includes(x[0]))).join("")}</div>
       <div class="reihe zw" style="margin-top:24px"><h3>Fisch mindestens</h3>${stepper("fischMin", p.fischMin, "Fisch")}</div><div class="reihe zw" style="margin-top:14px"><h3>Fleischlos mindestens</h3>${stepper("vegiMin", p.vegiMin, "Fleischlos")}</div><p class="k" style="margin-top:12px">Anzahl Gerichte pro Woche</p>`],
     () => ["Welche Variante magst du?", "", `<h3 style="margin:0 0 12px">Gemüse</h3><div class="chips">${[["egal", "Ist mir egal"], ["frisch", "Lieber frisch"], ["tk", "Lieber tiefgekühlt"]].map(x => chip("gemuese", x[0], x[1], p.gemuese === x[0])).join("")}</div>${p.gemuese === "frisch" ? '<p class="k" style="margin-top:10px">Erbsen, Edamame und grüne Bohnen gibt es zurzeit nur tiefgekühlt.</p>' : p.gemuese === "tk" ? '<p class="k" style="margin-top:10px">Gilt, wo es das Gemüse tiefgekühlt gibt, zum Beispiel Broccoli, Blumenkohl oder Spinat.</p>' : ""}
       <h3 style="margin:28px 0 12px">Fleisch mit Knochen?</h3><div class="chips">${chip("knochen", "egal", "Ist mir egal", p.knochen === "egal")}${chip("knochen", "ohne", "Nur ohne Knochen", p.knochen === "ohne")}</div>
       <h3 style="margin:28px 0 4px">Normal oder light?</h3><p class="k">Light hat weniger Fett. Die Nährwerte der Rezepte rechnen damit.</p>${Object.keys(LIGHT).map(id => { const an = p.light.includes(id), a = ZUTATEN[id], b = ZUTATEN[LIGHT[id][0]]; return `<div style="margin-top:14px"><p style="font-weight:650;margin-bottom:6px">${LNAME[id]}</p><div class="chips">${chip("normal", id, `Normal, ${Math.round(a[M.f])} g Fett`, !an)}${chip("light", id, `Light, ${Math.round(b[M.f])} g Fett`, an)}</div></div>`; }).join("")}<p class="k" style="margin-top:12px">Fett jeweils pro 100 g</p>`],
+    () => ["Wie hältst du es mit Öl?", "Betrifft nur die Zubereitung, kein Rezept fällt deswegen weg.", `<h3 style="margin-bottom:12px">Anbraten und Backen</h3><div class="chips">${[["normal", "Mit Öl"], ["wenig", "Nur halb so viel"], ["ohne", "Ganz ohne Öl"]].map(x => chip("braten", x[0], x[1], p.oel.braten === x[0])).join("")}</div>${p.oel.braten === "ohne" ? '<p class="hin" style="margin-top:12px">Bratöl und Butter streiche ich aus Zutaten, Schritten und Kalorien. Öl bleibt nur, wo es ins Dressing gehört.</p>' : ""}
+      <h3 style="margin:28px 0 12px">Am liebsten</h3><div class="chips">${chip("oellieb", "", "Egal", !p.oel.lieb)}${OELE.filter(o => o !== "butter").map(o => chip("oellieb", o, kurz(o), p.oel.lieb === o)).join("")}</div>
+      <h3 style="margin:28px 0 12px">Will ich gar nicht</h3><div class="chips">${OELE.map(o => chip("oelnie", o, kurz(o), p.oel.nie.includes(o))).join("")}</div><p class="k" style="margin-top:12px">Diese ersetze ich durch dein liebstes Öl oder lasse sie weg.</p>`],
     () => ["Was sind deine Lieblinge?", "Damit plane ich gut die Hälfte der Gerichte.", `<h3 style="margin-bottom:12px">Rahmsaucen mache ich mit</h3><div class="chips">${Object.keys(SAUCE).map(k => chip("sauce", k, SNAME[k], p.sauce === k)).join("")}</div>
       <h3 style="margin:28px 0 12px">Das esse ich besonders gern</h3><div class="chips">${LIEBLING.map(id => chip("lieb", id, ZUTATEN[id][M.name].replace(/ \(.*/, ""), p.lieb.includes(id))).join("")}</div><p class="k" style="margin-top:14px">Bestimmte Produkte markierst du unter «Produkte» mit dem Stern.</p>`],
     () => ["Was steht in deiner Küche?", "Ich plane nur Rezepte, die damit gehen.", `<div class="chips">${[["herd", "Herd"], ["ofen", "Backofen"], ["airfryer", "Airfryer"], ["mikrowelle", "Mikrowelle"], ["slow", "Slow Cooker"]].map(x => chip("geraete", x[0], x[1], p.geraete.includes(x[0]))).join("")}</div>`],
@@ -96,7 +100,7 @@ const slots = () => { const o = []; S.p.tage.forEach((an, i) => { if (an) for (l
 function plane(neu) {
   const sl = slots(), alt = W(), fix = {};
   if (neu && alt) sl.forEach((s, i) => { const a = alt.tage.find(t => t.i === s.i && t.m === s.m); if (a && a.fix && L.rezept(a.id) && L.erlaubt(L.rezept(a.id, S.p), S.p)) fix[i] = a.id; });
-  const x = L.planen(D, S.p, sl.length, { fix, tage: sl.map(s => s.i), meiden: alt ? alt.tage.filter(t => !t.fix).map(t => t.id) : [] });
+  const x = L.planen(D, S.p, sl.length, { fix, tage: sl.map(s => s.i), meiden: Object.values(S.wochen).flatMap(w => w.tage.filter(t => !t.fix).map(t => t.id)) });
   S.wochen[wkey()] = { tage: sl.map((s, i) => ({ ...s, id: x.plan[i], fix: !!fix[i] })).filter(t => t.id), kaufen: alt ? alt.kaufen : {}, ab: {}, ausserhalb: x.ausserhalb };
   for (const k of Object.keys(S.wochen).sort().slice(0, -6)) delete S.wochen[k];
   save();
@@ -118,17 +122,17 @@ function kopfGeld(titel) {
 }
 function woche() {
   if (!W()) { app.innerHTML = `<div class="kopf">${segment()}<h1 style="margin:22px 0 16px">Für diese Woche ist noch nichts geplant</h1><button class="btn" data-a="plan">Woche planen</button></div>`; return; }
-  const h = kopfGeld("Einkauf für " + W().tage.length + (W().tage.length === 1 ? " Gericht, " : " Gerichte, ") + W().tage.length * L.esser(S.p) + " Portionen"), w = W(), al = w.tage.map(t => L.werte(L.rezept(t.id, S.p), S.p.kcal)), d = {};
+  const h = kopfGeld("Einkauf für " + W().tage.length + (W().tage.length === 1 ? " Gericht, " : " Gerichte, ") + W().tage.length * L.esser(S.p) + " Portionen"), w = W(), al = w.tage.map(t => L.werte(L.rezept(t.id, S.p), S.p)), d = {};
   for (const k of ["kcal", "p", "c", "f"]) d[k] = al.reduce((s, x) => s + x[k], 0) / (al.length || 1);
-  const aussen = S.p.ziele.length ? w.tage.filter(t => !L.passt(L.rezept(t.id, S.p), S.p)).length : 0;
+  const aussen = S.p.ziele.length || S.p.kcal ? w.tage.filter(t => !L.passt(L.rezept(t.id, S.p), S.p)).length : 0;
   const ueber = h.k.total + extraSumme() > S.p.budget;
   app.innerHTML = h.html + `<div class="reihe" style="margin-top:14px"><button class="btn" data-a="neu">Neu planen</button><button class="btn hell" data-a="tab" data-v="liste">Einkaufsliste</button></div></div>
     <div class="pad" style="padding-bottom:4px"><p class="k" style="margin-bottom:4px">Durchschnitt pro Portion</p>${nw(d)}
-    ${aussen ? `<p class="hin" style="margin-top:12px">${aussen === 1 ? "Ein Gericht erfüllt" : aussen + " Gerichte erfüllen"} nicht alle deine Ziele, weil zu wenige Rezepte genau passen.</p>` : ""}
+    ${aussen ? `<p class="hin" style="margin-top:12px">${aussen === 1 ? "Ein Gericht erfüllt" : aussen + " Gerichte erfüllen"} nicht genau alle Ziele (Kalorien inbegriffen), weil zu wenige Rezepte passen.</p>` : ""}
     ${ueber ? `<p class="hin" style="margin-top:12px">Mit diesen Vorgaben liege ich über dem Budget. Am meisten bringt es, «Möglichst günstig» zu wählen oder teure Gerichte zu tauschen.</p>` : ""}</div>` +
     w.tage.map((t, i) => { const r = L.rezept(t.id, S.p), x = plus(mo(), t.i), z1 = !i || w.tage[i - 1].i !== t.i; return `<article class="tag"><div class="dat">${z1 ? `${TAGE[t.i]}<b>${x.getDate()}</b>` : ""}</div><div>
       <button data-a="rezept" data-v="${r.id}" style="display:block;width:100%"><h3 style="font-size:19px">${esc(r.name)}</h3><p class="k" style="margin:3px 0 7px">${esc(r.info)}</p>${nw(al[i])}</button>
-      <p class="reihe wrap" style="margin-top:8px;gap:6px"><span class="mini">${r.min >= 120 ? Math.round(r.min / 60) + " Std." : r.min + " Min."}</span><span class="mini">etwa CHF ${chf(L.preisPortion(D, r, S.p))} pro Portion</span>${h.k.touren.length > 1 ? `<span class="mini">Einkauf ${tourText(h.k.touren[h.k.von[i]])}</span>` : ""}</p>${S.p.portionen > 1 ? `<p style="margin-top:8px;font-size:15px;font-weight:650">${S.p.portionen === 2 ? `Reicht auch für ${TAGE[(t.i + 1) % 7]} Mittag` : `Reicht für ${S.p.portionen - 1} weitere Mahlzeiten`}</p>` : ""}
+      <p class="reihe wrap" style="margin-top:8px;gap:6px"><span class="mini">${r.min >= 120 ? Math.round(r.min / 60) + " Std." : r.min + " Min."}</span>${r.weg.length + r.neu.length ? '<span class="mini">angepasst</span>' : ""}<span class="mini">etwa CHF ${chf(L.preisPortion(D, r, S.p))} pro Portion</span>${h.k.touren.length > 1 ? `<span class="mini">Einkauf ${tourText(h.k.touren[h.k.von[i]])}</span>` : ""}</p>${S.p.portionen > 1 ? `<p style="margin-top:8px;font-size:15px;font-weight:650">${S.p.portionen === 2 ? `Reicht auch für ${TAGE[(t.i + 1) % 7]} Mittag` : `Reicht für ${S.p.portionen - 1} weitere Mahlzeiten`}</p>` : ""}
       <div class="sts"><button data-a="tausch" data-v="${i}">Tauschen</button><button data-a="fix" data-v="${i}" aria-pressed="${t.fix}">${t.fix ? "Behalten ✓" : "Behalten"}</button></div></div></article>`; }).join("") +
     `<p class="pad k">«Neu planen» ersetzt alles, was nicht auf «Behalten» steht. Der Preis pro Portion ist anteilig, oben steht der ganze Einkauf mit vollen Packungen.</p>`;
 }
@@ -198,23 +202,30 @@ function produkte() {
 // --- Profil
 function profil() {
   const p = S.p, art = { gefluegel: "Poulet", rind: "Rind", schwein: "Schwein", fisch: "Fisch", meer: "Crevetten", vegi: "Vegetarisch", vegan: "Vegan" };
-  const z = [["Budget", `CHF ${p.budget} für ${p.personen} ${p.personen === 1 ? "Person" : "Personen"}, ${{ guenstig: "günstigste Produkte", bio: "Bio bevorzugt", schweiz: "Schweizer Fleisch und Eier bevorzugt" }[p.stil]}`], ["Kochtage", TAGE.filter((_, i) => p.tage[i]).join(", ") + `, ${p.portionen === 1 ? "1 Portion" : p.portionen + " Portionen"} pro Person` + (p.mahlzeiten > 1 ? `, je ${p.mahlzeiten} Gerichte` : "") + (p.einkauf.length ? ". Einkauf: " + [...p.einkauf].sort().map(i => TAGE[i]).join(", ") : "")], ["Ziele", (p.ziele.map(k => L.ZIELE[k][0]).join(", ") || "Keine") + (p.kcal ? `, ${p.kcal} kcal pro Portion` : "")], ["Lust auf", p.arten.map(a => art[a]).join(", ") + (p.fischMin ? `, mindestens ${p.fischMin}× Fisch` : "") + (p.vegiMin ? `, mindestens ${p.vegiMin}× fleischlos` : "")], ["Varianten", `Gemüse ${{ egal: "egal", frisch: "lieber frisch", tk: "lieber tiefgekühlt" }[p.gemuese]}` + (p.knochen === "ohne" ? ", Fleisch ohne Knochen" : "") + (p.light.length ? ", light: " + p.light.map(k => LNAME[k]).join(", ") : "")], ["Lieblinge", `Rahmsaucen mit ${SNAME[p.sauce]}` + (p.lieb.length ? ", " + p.lieb.map(i => ZUTATEN[i][M.name]).join(", ") : "") + (p.liebProd.length ? `, ${p.liebProd.length} ${p.liebProd.length === 1 ? "Produkt" : "Produkte"} mit Stern` : "")], ["Küche", p.geraete.map(g => ({ herd: "Herd", ofen: "Backofen", airfryer: "Airfryer", mikrowelle: "Mikrowelle", slow: "Slow Cooker" }[g])).join(", ") || "Nichts"], ["Ernährung", { alles: "Alles", pesc: "Pescetarisch", vegi: "Vegetarisch", vegan: "Vegan" }[p.ernaehrung] + (p.ohne.length ? ", ohne " + p.ohne.map(o => ({ schwein: "Schwein", rind: "Rind", gefluegel: "Geflügel", fisch: "Fisch", meer: "Meeresfrüchte" }[o])).join(", ") : "") + (p.allergien.length ? ". Allergien: " + p.allergien.map(a => ALLERG.find(x => x[0] === a)[1]).join(", ") : "")], ["Mag ich nicht", p.nicht.map(i => ZUTATEN[i][M.name]).join(", ") || "Nichts"]];
+  const z = [["Budget", `CHF ${p.budget} für ${p.personen} ${p.personen === 1 ? "Person" : "Personen"}, ${{ guenstig: "günstigste Produkte", bio: "Bio bevorzugt", schweiz: "Schweizer Fleisch und Eier bevorzugt" }[p.stil]}`], ["Kochtage", TAGE.filter((_, i) => p.tage[i]).join(", ") + `, ${p.portionen === 1 ? "1 Portion" : p.portionen + " Portionen"} pro Person` + (p.mahlzeiten > 1 ? `, je ${p.mahlzeiten} Gerichte` : "") + (p.einkauf.length ? ". Einkauf: " + [...p.einkauf].sort().map(i => TAGE[i]).join(", ") : "")], ["Ziele", (p.ziele.map(k => L.ZIELE[k][0]).join(", ") || "Keine") + (p.kcal ? `, ${p.kcal} kcal pro Portion` : "")], ["Lust auf", p.arten.map(a => art[a]).join(", ") + (p.fischMin ? `, mindestens ${p.fischMin}× Fisch` : "") + (p.vegiMin ? `, mindestens ${p.vegiMin}× fleischlos` : "")], ["Varianten", `Gemüse ${{ egal: "egal", frisch: "lieber frisch", tk: "lieber tiefgekühlt" }[p.gemuese]}` + (p.knochen === "ohne" ? ", Fleisch ohne Knochen" : "") + (p.light.length ? ", light: " + p.light.map(k => LNAME[k]).join(", ") : "")], ["Öl und Fett", `Anbraten ${{ normal: "mit Öl", wenig: "mit wenig Öl", ohne: "ohne Öl" }[p.oel.braten]}` + (p.oel.lieb ? `, am liebsten ${kurz(p.oel.lieb)}` : "") + (p.oel.nie.length ? `, nie ${p.oel.nie.map(kurz).join(", ")}` : "")], ["Lieblinge", `Rahmsaucen mit ${SNAME[p.sauce]}` + (p.lieb.length ? ", " + p.lieb.map(i => ZUTATEN[i][M.name]).join(", ") : "") + (p.liebProd.length ? `, ${p.liebProd.length} ${p.liebProd.length === 1 ? "Produkt" : "Produkte"} mit Stern` : "")], ["Küche", p.geraete.map(g => ({ herd: "Herd", ofen: "Backofen", airfryer: "Airfryer", mikrowelle: "Mikrowelle", slow: "Slow Cooker" }[g])).join(", ") || "Nichts"], ["Ernährung", { alles: "Alles", pesc: "Pescetarisch", vegi: "Vegetarisch", vegan: "Vegan" }[p.ernaehrung] + (p.ohne.length ? ", ohne " + p.ohne.map(o => ({ schwein: "Schwein", rind: "Rind", gefluegel: "Geflügel", fisch: "Fisch", meer: "Meeresfrüchte" }[o])).join(", ") : "") + (p.allergien.length ? ". Allergien: " + p.allergien.map(a => ALLERG.find(x => x[0] === a)[1]).join(", ") : "")], ["Mag ich nicht", p.nicht.map(i => ZUTATEN[i][M.name]).join(", ") || "Nichts"]];
   const alt = Math.floor((new Date(iso(heute)) - new Date(D.stand)) / 864e5);
   app.innerHTML = `<div class="kopf"><h1>Deine Vorgaben</h1><p class="k" style="margin-top:6px">Gespeichert nur auf diesem Gerät</p></div>` + z.map((x, i) => `<button data-a="aendern" data-v="${i}" class="z" style="width:100%;grid-template-columns:1fr auto"><span><h3>${x[0]}</h3><span class="k">${esc(x[1])}</span></span><b class="link">Ändern</b></button>`).join("") +
     `<div class="pad"><section><h2>Preise</h2><p>Stand ${datum(D.stand)}, ${D.produkte.length} Produkte aus dem Filialsortiment der Migros.${alt > 9 ? ` <b>Das ist ${alt} Tage alt, rechne mit Abweichungen.</b>` : ""}</p></section>
     <section><h2>Datenschutz</h2><p>Deine Angaben, Pläne und Listen bleiben im Speicher dieses Browsers. Die App hat kein Konto, kein Tracking und schickt nichts davon weg. Auf einem anderen Gerät beginnst du neu.${kannSpeichern ? "" : " <b>Dieser Browser erlaubt gerade kein Speichern.</b>"}</p></section>
-    <section><h2>Gut zu wissen</h2><p>Nährwerte der Rezepte sind Richtwerte aus den rohen Zutaten. Die App ist privat gebaut und steht in keiner Verbindung zur Migros.</p></section><button class="btn hell voll" data-a="loeschen">Alle Angaben löschen</button></div>`;
+    <section><h2>Gut zu wissen</h2><p>${L.ALLE.length} Rezepte, alle selbst formuliert. Nährwerte sind Richtwerte aus den rohen Zutaten. Die App ist privat gebaut und steht in keiner Verbindung zur Migros.</p></section><button class="btn hell voll" data-a="loeschen">Alle Angaben löschen</button></div>`;
 }
 
 // --- Fenster
 function oeffnen(titel, sub, html) { dlg.innerHTML = `<div class="dk"><div><h2>${titel}</h2><p class="k" style="color:#4a4215">${sub}</p></div><button class="x" data-a="zu" aria-label="Schliessen">✕</button></div><div class="pad">${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 function rezeptDlg(id) {
-  const r = L.rezept(id, S.p), f = L.faktor(r, S.p.kcal) * L.esser(S.p), n = L.werte(r, S.p.kcal);
-  oeffnen(esc(r.name), `${r.min >= 120 ? Math.round(r.min / 60) + " Stunden" : r.min + " Minuten"}, für ${leute(S.p.personen)}${S.p.portionen > 1 ? `, ${L.esser(S.p)} Portionen` : ""}`, `<section><p class="k" style="margin-bottom:4px">Pro Portion</p>${nw(n)}<p class="k">${Math.round(n.b)} g Ballaststoffe</p></section><section><h2>Zutaten</h2><dl class="zut">${Object.keys(r.z).map(z => `<dt>${menge(z, r.z[z] * f)}</dt><dd>${esc(ZUTATEN[z][M.name])}</dd>`).join("")}<dt></dt><dd class="k">Salz und Pfeffer nach Geschmack</dd></dl></section><section><h2>Zubereitung</h2><ol>${r.schritte.map(s => `<li>${esc(s)}</li>`).join("")}</ol></section>${S.p.portionen > 1 ? `<section><h2>Für später</h2><p>Restliche Portionen gleich abfüllen, innert 2 Stunden in den Kühlschrank stellen und beim Essen gut durchwärmen, bis es dampft.${S.p.portionen > 2 ? " Was du nicht in 2 Tagen isst, besser einfrieren." : ""}</p></section>` : ""}`);
+  const r = L.rezept(id, S.p), q = L.portion(r, S.p), n = q.n, f = L.esser(S.p), l = a => a.map(x => esc(kurz(x))).join(", ");
+  const hin = [r.weg.length ? `<b>Weggelassen:</b> ${l(r.weg)}. Im Text durchgestrichen.` : "", r.neu.length ? `<b>Ersetzt:</b> ${r.neu.map(x => `${esc(kurz(x[0]))} durch ${esc(kurz(x[1]))}`).join(", ")}.` : ""].filter(Boolean).join("<br>");
+  oeffnen(esc(r.name), `${r.min >= 120 ? Math.round(r.min / 60) + " Stunden" : r.min + " Minuten"}, für ${leute(S.p.personen)}${S.p.portionen > 1 ? `, ${L.esser(S.p)} Portionen` : ""}`, `<section><p class="k" style="margin-bottom:4px">Pro Portion</p>${nw(n)}<p class="k">${Math.round(n.b)} g Ballaststoffe</p>${hin ? `<p class="hin" style="margin-top:12px">${hin}</p>` : ""}</section><section><h2>Zutaten</h2><dl class="zut">${Object.keys(q.z).map(z => `<dt>${menge(z, q.z[z] * f)}</dt><dd>${esc(ZUTATEN[z][M.name])}</dd>`).join("")}<dt></dt><dd class="k">Salz und Pfeffer nach Geschmack</dd></dl></section><section><h2>Zubereitung</h2><ol>${r.schritte.map(s => `<li>${esc(s).replace(/~([^~]+)~/g, "<s>$1</s>")}</li>`).join("")}</ol>${r.tipps.map(x => `<p class="hin" style="margin-top:12px">${esc(x)}</p>`).join("")}</section>${S.p.portionen > 1 ? `<section><h2>Für später</h2><p>Restliche Portionen gleich abfüllen, innert 2 Stunden in den Kühlschrank stellen und beim Essen gut durchwärmen, bis es dampft.${S.p.portionen > 2 ? " Was du nicht in 2 Tagen isst, besser einfrieren." : ""}</p></section>` : ""}`);
 }
 function tauschDlg(i) {
-  tauschIdx = i; const l = L.alternativen(D, S.p, ids(), i, tageIdx()).slice(0, 14);
-  oeffnen("Gericht tauschen", "Statt " + esc(L.rezept(W().tage[i].id).name), l.length ? l.map(a => { const n = L.werte(a.r, S.p.kcal); return `<button data-a="nimm" data-v="${a.r.id}" class="z" style="width:100%;padding-inline:0;grid-template-columns:1fr auto"><span><h3>${esc(a.r.name)}</h3><span class="k">${Math.round(n.kcal)} kcal, ${Math.round(n.p)} g Eiweiss, ${Math.round(n.c)} g KH, ${a.r.min} Min.${a.passt || !S.p.ziele.length ? "" : "<br>Erfüllt nicht alle Ziele"}</span></span><span class="pr" style="color:${a.diff > 0.005 ? "var(--red)" : "var(--ok)"}">${a.diff > 0 ? "+" : "−"}${chf(Math.abs(a.diff))}</span></button>`; }).join("") : `<p>Keine weiteren Gerichte passen zu deinen Vorgaben.</p>`);
+  tauschIdx = i; tauschL = L.alternativen(D, S.p, ids(), i, tageIdx());
+  oeffnen("Gericht tauschen", "Statt " + esc(L.rezept(W().tage[i].id, S.p).name), tauschL.length ? `<input type="search" id="tq" placeholder="${tauschL.length} Gerichte durchsuchen" aria-label="Gerichte durchsuchen" autocomplete="off"><div id="tl"></div>` : `<p>Keine weiteren Gerichte passen zu deinen Vorgaben.</p>`);
+  if (tauschL.length) tauschListe("");
+}
+let tauschL = [];
+function tauschListe(q) {
+  const w = q.toLowerCase().split(/\s+/).filter(Boolean), l = tauschL.filter(a => { const t = (a.r.name + " " + Object.keys(a.r.z).map(kurz).join(" ")).toLowerCase(); return w.every(x => t.includes(x)); });
+  $("#tl").innerHTML = l.length ? l.map(a => { const n = L.werte(a.r, S.p); return `<button data-a="nimm" data-v="${a.r.id}" class="z" style="width:100%;padding-inline:0;grid-template-columns:1fr auto"><span><h3>${esc(a.r.name)}</h3><span class="k">${Math.round(n.kcal)} kcal, ${Math.round(n.p)} g Eiweiss, ${Math.round(n.c)} g KH, ${a.r.min} Min.${a.passt ? "" : "<br>Erfüllt nicht alle Ziele"}</span></span><span class="pr" style="color:${a.diff > 0.005 ? "var(--red)" : "var(--ok)"}">${a.diff > 0 ? "+" : "−"}${chf(Math.abs(a.diff))}</span></button>`; }).join("") : `<p style="padding:16px 0">Nichts gefunden.</p>`;
 }
 function wahlDlg(id) {
   const need = Math.max(...K().zeilen.filter(z => z.id === id).map(z => z.need)), l = L.kandidaten(D, id, S.p).alle.map(k => ({ k, c: L.kosten(k, need) })).sort((a, b) => a.c.chf - b.c.chf).slice(0, 25), jetzt = L.waehle(D, id, need, S.p);
@@ -248,6 +259,8 @@ const A = {
   zurueck: () => { if (schritt) schritt--; else if (S.p) entwurf = null; zeig(1); },
   weiter: () => { if (schritt < LETZT) { schritt++; zeig(1); return; } S.p = entwurf; entwurf = null; S.tab = "woche"; plane(true); zeig(1); },
   minus: v => { entwurf[v] = Math.max(GR[v][0], entwurf[v] - 1); zeig(); }, plus: v => { entwurf[v] = Math.min(GR[v][1], entwurf[v] + 1); zeig(); },
+  kcalan: v => { entwurf.kcal = +v ? entwurf.kcal || 700 : 0; if (entwurf.kcal > 520) entwurf.ziele = entwurf.ziele.filter(x => x !== "leicht"); zeig(); }, braten: v => { entwurf.oel.braten = v; zeig(); },
+  oellieb: v => { entwurf.oel.lieb = v; entwurf.oel.nie = entwurf.oel.nie.filter(x => x !== v); zeig(); }, oelnie: v => { um(entwurf.oel.nie, v); if (entwurf.oel.lieb === v) entwurf.oel.lieb = ""; zeig(); },
   tour: v => { tourSel = +v; zeig(1); }, gemuese: v => { entwurf.gemuese = v; zeig(); }, sauce: v => { entwurf.sauce = v; zeig(); }, einkauf: v => { um(entwurf.einkauf, +v); zeig(); },
   stern: v => {
     const p = S.p, i = D.produkte.findIndex(q => q[0] === v), z = Object.keys(D.zu).filter(id => D.zu[id].includes(i)), an = !p.liebProd.includes(v); um(p.liebProd, v);
@@ -257,7 +270,7 @@ const A = {
   knochen: v => { entwurf.knochen = v; zeig(); }, light: v => { if (!entwurf.light.includes(v)) entwurf.light.push(v); zeig(); }, normal: v => { entwurf.light = entwurf.light.filter(x => x !== v); zeig(); },
   stil: v => { entwurf.stil = v; zeig(); }, ernaehrung: v => { entwurf.ernaehrung = v; if (v === "vegan") entwurf.arten.includes("vegan") || entwurf.arten.push("vegan"); if (v === "vegi" && !entwurf.arten.includes("vegi")) entwurf.arten.push("vegi"); zeig(); },
   tage: v => { entwurf.tage[v] = entwurf.tage[v] ? 0 : 1; zeig(); },
-  ziele: v => { const g = { lowcarb: "highcarb", highcarb: "lowcarb" }[v]; if (g) entwurf.ziele = entwurf.ziele.filter(x => x !== g); um(entwurf.ziele, v); zeig(); },
+  ziele: v => { const g = { lowcarb: "highcarb", highcarb: "lowcarb" }[v]; if (g) entwurf.ziele = entwurf.ziele.filter(x => x !== g); um(entwurf.ziele, v); if (v === "leicht" && entwurf.kcal > 520) entwurf.kcal = 0; zeig(); },
 };
 for (const k of ["lieb", "arten", "geraete", "ohne", "allergien", "nicht"]) A[k] = v => { um(entwurf[k], v); zeig(); };
 document.addEventListener("click", e => {
@@ -269,10 +282,11 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "budget") { entwurf.budget = +t.value; $("#bw").textContent = t.value; }
-  if (t.id === "kcal") { entwurf.kcal = +t.value <= 350 ? 0 : +t.value; $("#kw").textContent = entwurf.kcal || "egal"; }
+  if (t.id === "kcal") { entwurf.kcal = +t.value; $("#kw").textContent = t.value; }
+  if (t.id === "tq") tauschListe(t.value);
   if (t.id === "q") { such.q = t.value; such.n = 40; treffer(); }
 });
-document.addEventListener("change", e => { if (e.target.id === "sort") { such.sort = e.target.value; treffer(); } if (e.target.id === "kcal") zeig(); });
+document.addEventListener("change", e => { if (e.target.id === "sort") { such.sort = e.target.value; treffer(); } if (e.target.id === "kcal") { if (entwurf.kcal > 520) entwurf.ziele = entwurf.ziele.filter(x => x !== "leicht"); zeig(); } });
 
 if (/github\.io$/.test(location.hostname) && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); // auch ohne Empfang im Laden
 try {
