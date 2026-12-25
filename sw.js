@@ -1,5 +1,5 @@
 // Zuerst das Netz, ohne Empfang die zuletzt geladene Fassung
-const C = "wochenplan-3", D = ["./", "index.html", "src/app.js", "src/logik.js", "src/zutaten.js", "src/zuordnung.js", "src/rezepte.js", "src/rezepte2.js", "src/anpassen.js", "daten/produkte.json", "icon-180.png", "manifest.webmanifest"];
+const C = "wochenplan-4", D = ["./", "index.html", "src/app.js", "src/logik.js", "src/zutaten.js", "src/zuordnung.js", "src/rezepte.js", "src/rezepte2.js", "src/anpassen.js", "daten/produkte.json", "icon-180.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(D))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("wochenplan") && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

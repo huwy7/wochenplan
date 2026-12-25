@@ -121,12 +121,12 @@ function kopfGeld(titel) {
     <div class="bal ${zu ? "zu" : ""}"><i style="width:${Math.min(100, t / b * 100)}%"></i></div><p style="margin-top:8px;font-weight:650">${zu ? `CHF ${chf(t - b)} über deinem Budget von ${b}` : `Budget ${b}, es bleiben CHF ${chf(b - t)}`}</p>` };
 }
 function woche() {
-  if (!W()) { app.innerHTML = `<div class="kopf">${segment()}<h1 style="margin:22px 0 16px">Für diese Woche ist noch nichts geplant</h1><button class="btn" data-a="plan">Woche planen</button></div>`; return; }
+  if (!W()) { app.innerHTML = `<div class="kopf">${segment()}<h1 style="margin:22px 0 16px">Für diese Woche ist noch nichts geplant</h1><div class="reihe wrap"><button class="btn" data-a="plan">Woche planen</button><button class="btn hell" data-a="aendern" data-v="0">Vorgaben ändern</button></div></div>`; return; }
   const h = kopfGeld("Einkauf für " + W().tage.length + (W().tage.length === 1 ? " Gericht, " : " Gerichte, ") + W().tage.length * L.esser(S.p) + " Portionen"), w = W(), al = w.tage.map(t => L.werte(L.rezept(t.id, S.p), S.p)), d = {};
   for (const k of ["kcal", "p", "c", "f"]) d[k] = al.reduce((s, x) => s + x[k], 0) / (al.length || 1);
   const aussen = S.p.ziele.length || S.p.kcal ? w.tage.filter(t => !L.passt(L.rezept(t.id, S.p), S.p)).length : 0;
   const ueber = h.k.total + extraSumme() > S.p.budget;
-  app.innerHTML = h.html + `<div class="reihe" style="margin-top:14px"><button class="btn" data-a="neu">Neu planen</button><button class="btn hell" data-a="tab" data-v="liste">Einkaufsliste</button></div></div>
+  app.innerHTML = h.html + `<div class="reihe" style="margin-top:14px"><button class="btn" data-a="neu">Neu planen</button><button class="btn hell" data-a="tab" data-v="liste">Einkaufsliste</button></div><button class="link" style="min-height:44px;margin-top:8px;font-size:15px" data-a="reset">Zurücksetzen</button></div>
     <div class="pad" style="padding-bottom:4px"><p class="k" style="margin-bottom:4px">Durchschnitt pro Portion</p>${nw(d)}
     ${aussen ? `<p class="hin" style="margin-top:12px">${aussen === 1 ? "Ein Gericht erfüllt" : aussen + " Gerichte erfüllen"} nicht genau alle Ziele (Kalorien inbegriffen), weil zu wenige Rezepte passen.</p>` : ""}
     ${ueber ? `<p class="hin" style="margin-top:12px">Mit diesen Vorgaben liege ich über dem Budget. Am meisten bringt es, «Möglichst günstig» zu wählen oder teure Gerichte zu tauschen.</p>` : ""}</div>` +
@@ -243,9 +243,13 @@ function zeig(oben) {
 }
 const um = (a, v) => { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); };
 const GR = { personen: [1, 10], portionen: [1, 4], mahlzeiten: [1, 2], fischMin: [0, 5], vegiMin: [0, 7] };
-let loeschT = 0;
+let loeschT = 0, vonVorne = false;
 const A = {
   tab: v => { S.tab = v; save(); zeig(1); }, wo: v => { wo = +v; tourSel = null; if (!W() && S.tab === "liste") S.tab = "woche"; zeig(1); }, plan: () => { plane(); zeig(1); },
+  reset: () => oeffnen("Zurücksetzen", "Was möchtest du neu starten?", `<button class="btn voll" data-a="resetwoche">Nur diese Woche leeren</button><p class="k" style="margin:8px 0 24px">Löscht Gerichte, «Behalten», Häkchen und zusätzliche Produkte. Deine Vorgaben bleiben.</p>
+    <button class="btn hell voll" data-a="resetalles">Fragebogen von vorne</button><p class="k" style="margin-top:8px">Alle Vorgaben und Lieblinge starten leer. Bis du fertig bist, kannst du abbrechen und behältst alles.</p>`),
+  resetwoche: () => { delete S.wochen[wkey()]; S.extra = []; tourSel = null; S.tab = "woche"; save(); dlg.close(); zeig(1); toast("Woche geleert"); },
+  resetalles: () => { dlg.close(); entwurf = structuredClone(L.STANDARD); schritt = 0; vonVorne = true; zeig(1); },
   neu: () => { plane(true); zeig(1); toast("Neuer Plan erstellt"); }, rezept: rezeptDlg, tausch: v => tauschDlg(+v), zu: () => dlg.close(),
   nimm: v => { W().tage[tauschIdx] = { ...W().tage[tauschIdx], id: v, fix: true }; save(); dlg.close(); zeig(); toast("Getauscht"); },
   fix: v => { const t = W().tage[v]; t.fix = !t.fix; save(); zeig(); }, ab: v => { const w = W(); w.ab[v] ? delete w.ab[v] : w.ab[v] = 1; save(); zeig(); },
@@ -254,10 +258,10 @@ const A = {
   kopieren: async () => { try { await navigator.clipboard.writeText(textliste()); toast("Liste kopiert"); } catch { oeffnen("Liste", "Zum Markieren und Kopieren", `<pre style="white-space:pre-wrap;font:inherit;user-select:all">${esc(textliste())}</pre>`); } },
   dazu: v => { const e = S.extra.find(x => x.id === v); e ? e.n++ : S.extra.push({ id: v, n: 1 }); save(); treffer(); toast("Auf der Einkaufsliste"); }, extraweg: v => { S.extra = S.extra.filter(e => e.id !== v); save(); zeig(); },
   filter: v => { if (v === "lowcarb") such.f = such.f.filter(x => x !== "highcarb"); if (v === "highcarb") such.f = such.f.filter(x => x !== "lowcarb"); um(such.f, v); such.n = 40; produkte(); }, mehr: () => { such.n += 40; treffer(); },
-  aendern: v => { entwurf = structuredClone(S.p); schritt = +v; zeig(1); },
+  aendern: v => { vonVorne = false; entwurf = structuredClone(S.p); schritt = +v; zeig(1); },
   loeschen: () => { if (Date.now() - loeschT > 4000) { loeschT = Date.now(); toast("Nochmals tippen, um alles zu löschen"); return; } try { localStorage.removeItem(KEY); } catch { /* egal */ } S = { p: null, wochen: {}, extra: [], tab: "woche" }; entwurf = structuredClone(L.STANDARD); schritt = 0; zeig(1); },
   zurueck: () => { if (schritt) schritt--; else if (S.p) entwurf = null; zeig(1); },
-  weiter: () => { if (schritt < LETZT) { schritt++; zeig(1); return; } S.p = entwurf; entwurf = null; S.tab = "woche"; plane(true); zeig(1); },
+  weiter: () => { if (schritt < LETZT) { schritt++; zeig(1); return; } S.p = entwurf; entwurf = null; S.tab = "woche"; if (vonVorne) { delete S.wochen[wkey()]; S.extra = []; vonVorne = false; } plane(true); zeig(1); },
   minus: v => { entwurf[v] = Math.max(GR[v][0], entwurf[v] - 1); zeig(); }, plus: v => { entwurf[v] = Math.min(GR[v][1], entwurf[v] + 1); zeig(); },
   kcalan: v => { entwurf.kcal = +v ? entwurf.kcal || 700 : 0; if (entwurf.kcal > 520) entwurf.ziele = entwurf.ziele.filter(x => x !== "leicht"); zeig(); }, braten: v => { entwurf.oel.braten = v; zeig(); },
   oellieb: v => { entwurf.oel.lieb = v; entwurf.oel.nie = entwurf.oel.nie.filter(x => x !== v); zeig(); }, oelnie: v => { um(entwurf.oel.nie, v); if (entwurf.oel.lieb === v) entwurf.oel.lieb = ""; zeig(); },
