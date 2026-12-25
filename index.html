@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8">
+<title>Mein Wochenplan</title>
+<meta name="claude:search" content="Ein persönlicher Menüplaner für den Einkauf in der Migros. Man wählt Budget, Personen, Kochtage, Ziele wie High Protein oder Low Carb, Fisch, Fleisch oder Vegi, Küchengeräte und Allergien und erhält einen Wochenplan mit Rezepten, Preisen und Einkaufsliste. Dazu eine Produktsuche mit Nährwerten und Preisen. Gelbe Preisschild-Optik, für das Handy gebaut. Auch: Essensplaner, Meal Planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wochenplan">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141310);--ink:light-dark(#171510,#f6f2e6);--mut:light-dark(#625d50,#b3ac9a);--tag:light-dark(#ffd61f,#ffd61f);--soft:light-dark(#f5f2e8,#24221b);--line:light-dark(#dcd7c8,#3a372d);--red:light-dark(#c8102e,#ff6b7a);--ok:light-dark(#1d6b3a,#7fd49b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance}h1{font-size:30px;font-weight:800;letter-spacing:-.02em}h2{font-size:22px;font-weight:800}h3{font-size:17px;font-weight:700}
+p{margin:0}small,.k{font-size:14px;color:var(--mut)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:760px;margin:auto;min-height:100%;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.kopf{background:var(--tag);color:#171510;padding:calc(16px + env(safe-area-inset-top,0px)) 18px 18px}
+.kopf .k{color:#4a4215}.pad{padding:18px}
+.gross{font-size:64px;line-height:1;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.reihe{display:flex;gap:10px;align-items:center}.zw{justify-content:space-between}.wrap{flex-wrap:wrap}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;text-align:center}
+.kopf .btn{background:#171510;color:#fff}.btn.hell{background:var(--soft);color:var(--ink)}.kopf .btn.hell{background:#fff3b0;color:#171510}.btn.voll{width:100%}.btn[disabled]{opacity:.4}
+.seg{display:inline-flex;background:#0000001a;border-radius:11px;padding:3px}.seg button{min-height:40px;padding:0 14px;border-radius:9px;font-weight:650}.seg [aria-pressed=true]{background:#fff;color:#171510}
+.bal{height:10px;border-radius:5px;background:#0000001f;overflow:hidden;margin-top:12px}.bal i{display:block;height:100%;background:#171510;border-radius:5px}.bal.zu i{background:#c8102e}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:3}
+nav div{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}nav button{min-height:58px;font-size:14px;font-weight:650;color:var(--mut);text-align:center}
+nav [aria-current=page]{color:var(--ink);box-shadow:inset 0 4px var(--tag)}
+.tag{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dat{text-align:center;line-height:1.1}.dat b{display:block;font-size:26px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:44px;padding:0 15px;border-radius:22px;background:var(--soft);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}.mini{font-size:13px;font-weight:650;background:var(--soft);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.akt{background:var(--red);color:var(--bg)}
+.nw{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}.nw b{color:var(--ink)}.vier{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;max-width:330px;line-height:1.25}.vier b{display:block;font-size:17px}
+.sts{display:flex;gap:8px;margin-top:10px}.sts button{min-height:44px;padding:0 13px;border-radius:10px;background:var(--soft);font-weight:650;font-size:15px}.sts [aria-pressed=true]{background:var(--tag);color:#171510}
+.pr{font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.z{display:grid;grid-template-columns:34px 1fr auto;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:start}.z.ab{opacity:.42}.z.ab h3{text-decoration:line-through}
+.hk{width:30px;height:30px;border-radius:8px;border:2px solid var(--mut);display:grid;place-items:center;font-weight:800;position:relative}.hk::after{content:"";position:absolute;inset:-9px}.hk[aria-checked=true]{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.abt{padding:22px 18px 6px;font-size:15px;font-weight:800}
+.link{font-weight:650;text-decoration:underline;text-underline-offset:3px;min-height:32px;color:inherit;font-size:14px}
+.step{display:inline-flex;align-items:center;background:var(--soft);border-radius:12px}.step button{width:48px;height:48px;font-size:24px;font-weight:700;text-align:center}.step b{min-width:34px;text-align:center;font-size:20px}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
+input[type=search],select{width:100%;height:50px;border-radius:12px;border:2px solid #17151033;background:#fff;color:#171510;padding:0 14px;font-size:17px}select{width:auto;height:44px;border-color:var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.hin{background:var(--soft);padding:12px 14px;border-radius:12px;font-size:15px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:760px;max-height:92%;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;overflow:auto}dialog::backdrop{background:#000a}
+.dk{position:sticky;top:0;background:var(--tag);color:#171510;padding:16px 18px;display:flex;gap:12px;justify-content:space-between;align-items:start;z-index:1}.dk .x{width:44px;height:44px;border-radius:22px;background:#171510;color:#fff;font-size:20px;text-align:center;flex:none}
+ol{padding-left:22px;margin:0}ol li{margin-bottom:10px}ol li::marker{font-weight:800}
+.zut{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0}.zut dt{font-weight:750;text-align:right;font-variant-numeric:tabular-nums}.zut dd{margin:0}
+.fort{display:flex;gap:5px;margin-bottom:18px}.fort i{flex:1;height:5px;border-radius:3px;background:#0000002b}.fort i.on{background:#171510}
+section{margin-bottom:28px}section>h2,section>h3{margin-bottom:12px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;z-index:9}#toast:empty{display:none}
+</style></head><body>
+<main id="app"><div class="kopf"><h1>Mein Wochenplan</h1><p class="k" id="laedt">Preise werden geladen …</p></div></main>
+<nav hidden><div></div></nav><dialog id="d"></dialog><div id="toast" role="status"></div>
+<script type="module" src="src/app.js"></script>
+</body></html>
