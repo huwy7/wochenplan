@@ -3,8 +3,7 @@
 Private Web-App: Wochenplan mit Rezepten, Budget und Einkaufsliste für die Migros.
 
 - Alle Angaben bleiben im Browser des Geräts. Kein Konto, kein Server, kein Tracking.
-- `daten/produkte.json`: Preise und Produkte. GitHub aktualisiert sie dienstags und freitags (`.github/workflows/preise.yml`).
+- `daten/produkte.json`: Preise und Produkte. Migros lässt den automatischen Abruf durch GitHub nicht zu (403), darum werden sie von Hand aktualisiert.
 - `src/rezepte.js`: Rezepte. `src/zutaten.js`: Zutaten, Nährwerte und Suchregeln.
-- Die Preisabfrage nutzt eine inoffizielle Schnittstelle. Klappt sie nicht, bleiben die letzten Preise stehen.
 
 Keine Verbindung zur Migros.
